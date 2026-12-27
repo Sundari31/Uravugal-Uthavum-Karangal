@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
+from app.api.v1.admin.routes import router as admin_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.public.routes import router as public_router
 from app.core.config import settings
 from app.db.session import engine
@@ -29,6 +31,8 @@ async def guard(request: Request, call_next):
     except Exception:
         log.exception("Unhandled error")  # full detail stays in server logs
         response = error(500, "server_error", "Something went wrong. Please try again.")
+    if request.url.path.startswith(("/api/v1/auth", "/api/v1/admin")):
+        response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -62,3 +66,5 @@ def health():
 
 
 app.include_router(public_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")

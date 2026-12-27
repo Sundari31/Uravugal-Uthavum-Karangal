@@ -1,17 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #166534;
-  --color-leaf: #22c55e;
-  --color-gold: #f59e0b;
-  --color-cream: #fffbf5;
-  --color-ink: #1f2937;
-  --color-muted: #6b7280;
-  --color-danger: #dc2626;
+  --color-brand: #0b3b46;
+  --color-brand-soft: #14525f;
+  --color-lime: #d4f56a;
+  --color-mist: #e9f1f4;
+  --color-ink: #10272d;
+  --color-muted: #5b6b70;
+  --color-danger: #b91c1c;
   --font-sans: "Inter", "Noto Sans Tamil", system-ui, sans-serif;
   --font-heading: "Poppins", "Noto Sans Tamil", system-ui, sans-serif;
 }
 
-body { @apply bg-cream font-sans text-ink antialiased; }
+body { @apply bg-mist font-sans text-ink antialiased; }
 h1, h2, h3 { @apply font-heading; }
-:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+:focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
+
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60; }
+@utility btn-lime { @apply btn bg-lime text-brand hover:brightness-95; }
+@utility btn-dark { @apply btn bg-brand text-white hover:bg-brand-soft; }
+@utility card { @apply rounded-2xl border border-black/5 bg-white p-5; }
+@utility field { @apply mt-1 w-full rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm; }
+@utility chip { @apply inline-block rounded-full bg-lime/60 px-3 py-1 text-xs font-semibold text-brand; }

@@ -8,11 +8,11 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const linkClass = ({ isActive }) =>
-    `block rounded-lg px-3 py-2 text-sm ${isActive ? 'font-semibold text-brand' : 'text-ink hover:text-brand'}`
+    `block rounded-lg px-3 py-2 text-sm ${isActive ? 'font-semibold text-brand' : 'text-muted hover:text-brand'}`
 
   return (
-    <header className="sticky top-0 z-10 border-b border-black/5 bg-white">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3" aria-label="Main">
+    <header>
+      <nav className="flex flex-wrap items-center justify-between gap-2 py-1" aria-label="Main">
         <Logo />
         <button type="button" className="rounded-lg p-2 xl:hidden" onClick={() => setOpen(!open)}
           aria-expanded={open} aria-controls="main-menu" aria-label="Menu">
@@ -22,12 +22,11 @@ export default function Navbar() {
           {NAV_LINKS.map((l) => (
             <li key={l.to}><NavLink to={l.to} className={linkClass} onClick={close}>{l.label}</NavLink></li>
           ))}
-          <li className="mt-2 xl:ml-3 xl:mt-0">
-            <Link to="/donate" onClick={close} className="block rounded-full bg-gold px-5 py-2 text-center text-sm font-semibold text-ink hover:brightness-95">
-              Donate Now
-            </Link>
+          <li className="mt-2 xl:hidden">
+            <Link to="/donate" onClick={close} className="btn-lime w-full">Donate Now</Link>
           </li>
         </ul>
+        <Link to="/donate" className="btn-lime hidden xl:inline-flex">Donate Now</Link>
       </nav>
     </header>
   )

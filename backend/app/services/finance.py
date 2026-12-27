@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, aliased
 
-from app.models import LedgerEntry
+from app.models import Category, Expense, LedgerEntry
 
 
 @dataclass(frozen=True)
@@ -54,3 +54,61 @@ def get_summary(db: Session) -> Summary:
     return Summary(opening, donations, refunds, net, expenses, fees, adjustments, base - expenses,
                    utilization.quantize(Decimal("0.01"), ROUND_HALF_UP),
                    max((r[3] for r in rows), default=None))
+
+
+def _signed_entries():
+    """Ledger rows with each reversal reattributed to the entry it reverses."""
+    original = aliased(LedgerEntry)
+    kind = func.coalesce(original.entry_type, LedgerEntry.entry_type)
+    reference = func.coalesce(original.reference_id, LedgerEntry.reference_id)
+    value = case((LedgerEntry.direction == "credit", LedgerEntry.amount_paise),
+                 else_=-LedgerEntry.amount_paise)
+    return select(kind.label("kind"), reference.label("reference_id"), value.label("value"),
+                  LedgerEntry.transaction_date.label("day")).outerjoin(
+        original, LedgerEntry.reversal_of_id == original.id)
+
+
+def monthly(db: Session) -> list[dict]:
+    e = _signed_entries().subquery()
+    month = func.to_char(e.c.day, "YYYY-MM")
+    rows = db.execute(select(month, e.c.kind, func.sum(e.c.value))
+                      .group_by(month, e.c.kind).order_by(month)).all()
+    months: dict[str, dict] = {}
+    closing = 0
+    for key, kind, total in rows:
+        total = int(total)
+        m = months.setdefault(key, {"month": key, "donations_paise": 0, "expenses_paise": 0,
+                                    "closing_balance_paise": 0})
+        if kind == "donation":
+            m["donations_paise"] += total
+        elif kind in ("expense", "payment_fee"):
+            m["expenses_paise"] -= total
+        closing += total
+        m["closing_balance_paise"] = closing
+    return list(months.values())
+
+
+def category_wise(db: Session) -> list[dict]:
+    e = _signed_entries().subquery()
+    rows = db.execute(
+        select(Category.name, Category.category_type, func.sum(e.c.value))
+        .select_from(e)
+        .join(Expense, Expense.id == e.c.reference_id)
+        .join(Category, Category.id == Expense.category_id)
+        .where(e.c.kind == "expense").group_by(Category.name, Category.category_type)).all()
+    result = [{"name": n, "type": t, "amount_paise": -int(v)} for n, t, v in rows if v]
+    fees = -int(db.scalar(select(func.coalesce(func.sum(e.c.value), 0))
+                          .where(e.c.kind == "payment_fee")))
+    if fees:
+        result.append({"name": "Payment Processing Fees", "type": "fee", "amount_paise": fees})
+    return sorted(result, key=lambda r: -r["amount_paise"])
+
+
+def period_totals(db: Session, start, end) -> dict[str, int]:
+    """Donations received and money spent (including fees) between two dates, inclusive."""
+    e = _signed_entries().subquery()
+    totals = {k: int(v) for k, v in db.execute(
+        select(e.c.kind, func.sum(e.c.value)).where(e.c.day.between(start, end))
+        .group_by(e.c.kind)).all()}
+    return {"donations_paise": totals.get("donation", 0),
+            "expenses_paise": -(totals.get("expense", 0) + totals.get("payment_fee", 0))}
