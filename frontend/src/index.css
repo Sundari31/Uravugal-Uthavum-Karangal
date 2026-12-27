@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #166534;
+  --color-leaf: #22c55e;
+  --color-gold: #f59e0b;
+  --color-cream: #fffbf5;
+  --color-ink: #1f2937;
+  --color-muted: #6b7280;
+  --color-danger: #dc2626;
+  --font-sans: "Inter", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-heading: "Poppins", "Noto Sans Tamil", system-ui, sans-serif;
+}
+
+body { @apply bg-cream font-sans text-ink antialiased; }
+h1, h2, h3 { @apply font-heading; }
+:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
